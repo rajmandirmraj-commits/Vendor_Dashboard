@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body {
+        font-family: 'Segoe UI', sans-serif;
+        padding: 20px;
+        background-color:#1F4E78;
+        margin: 0;
+      }
+
+      .logo-container {
+        text-align: center;
+        margin-bottom: 15px;
+      }
+
+      .logo {
+        background: linear-gradient(to right, orange, red);
+        color: black;
+        font-size: 32px;
+        font-weight: bold;
+        padding: 16px 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        display: inline-block;
+        letter-spacing: 1px;
+      }
+
+      .search-container {
+          margin-bottom: 15px;
+      }
+
+      input {
+        padding: 8px;
+        width: 300px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        background-color: white;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      th {
+        background-color: black;
+        color: red;
+        font-weight: bold;
+        border: 1px solid #ccc;
+        padding: 8px;
+        font-size: 18px;
+        text-align: center;
+      }
+
+      td {
+        background-color: orange;
+        color: black;
+        font-weight: bold;
+        border: 1px solid #ccc;
+        padding: 8px;
+        font-size: 15px;
+        text-align: center;
+      }
+
+      select {
+        width: 100%;
+        padding: 5px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        background-color: white;
+        color: black;
+      }
+
+      .scrolling-text-container {
+        width: 100%;
+        overflow: hidden;
+        background: black;
+        color: Yellow;
+        padding: 5px 0;
+      }
+
+      .scrolling-text {
+        display: inline-block;
+        white-space: nowrap;
+        animation: scroll-left 45s linear infinite;
+        font-size: 36px;
+        padding-left: 100%;
+      }
+
+      @keyframes scroll-left {
+        0% { transform: translateX(0%); }
+        100% { transform: translateX(-100%); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scrolling-text-container">
+      <div class="scrolling-text">
+        ?? Rajmandir Hypermarket ??? ???? ?????? ?? | ??? ???????? ?? ????? ???? ???? ?? ?? ????? ????? ???? ????? ?????? ?? ????? ? ????? ???? ???? ?? ?????? ????? ???? ????? ?? ?????? ?? ???? ????? ?? ??? ?? ?? ?????? ????? ????? ???? ?????
+      </div>
+    </div>
+
+    <div class="logo-container">
+      <div class="logo">Rajmandir Hypermarket</div>
+    </div>
+
+    <div class="search-container">
+      <input type="text" id="searchInput" placeholder="Search by GST No or Vendor Name" onkeyup="filterTable()">
+    </div>
+
+    <table id="vendorTable">
+      <thead>
+        <tr>
+          <th>S.NO</th>
+          <th>GST No</th>
+          <th>Vendor Name</th>
+          <th>BRAND</th>
+          <th>O/S Check</th>
+          <th>Display Check</th>
+          <th>Hold Status</th>
+          <th>GST Check</th>
+          <th>Working By</th>
+          <th>Status</th>
+          <th>Damage</th>
+          <th>CN Status</th>
+          <th>Ledger</th>
+          <th>Passing</th>
+        </tr>
+      </thead>
+      <tbody id="vendorBody">
+        <tr><td colspan="25">Loading data...</td></tr>
+      </tbody>
+    </table>
+
+    <script>
+      const workingByOptions = ["","Manish ", "Rahul","Raju","Amit", "Prince","Gst Pending","Ranjana","Ladger Negetive","hold", "jay"];
+      const statusOptions = ["Pending", "Done", "In Progress", "No Response"];
+
+      function filterTable() {
+        const input = document.getElementById("searchInput").value.toUpperCase();
+        const rows = document.getElementById("vendorBody").getElementsByTagName("tr");
+
+        for (let i = 0; i < rows.length; i++) {
+          const gstCell = rows[i].getElementsByTagName("td")[1];
+          const nameCell = rows[i].getElementsByTagName("td")[2];
+          if (gstCell && nameCell) {
+            const gstText = gstCell.textContent || gstCell.innerText;
+            const nameText = nameCell.textContent || nameCell.innerText;
+            rows[i].style.display =
+              gstText.toUpperCase().includes(input) || nameText.toUpperCase().includes(input)
+                ? ""
+                : "none";
+          }
+        }
+      }
+
+      function loadData() {
+        google.script.run.withSuccessHandler(function(data) {
+          const tbody = document.getElementById("vendorBody");
+          tbody.innerHTML = "";
+
+          if (!data || !Array.isArray(data) || data.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='25'>Koi data nahi mila.</td></tr>";
+            return;
+          }
+
+          data.forEach((row, index) => {
+            const tr = document.createElement("tr");
+            const snoTd = document.createElement("td");
+            snoTd.textContent = index + 1;
+            tr.appendChild(snoTd);
+
+            row.forEach((colValue, i) => {
+              const td = document.createElement("td");
+              if (i === 7) {
+                const select = document.createElement("select");
+                select.className = "working-by-dropdown";
+                select.setAttribute('data-row-idx', index + 1);
+                select.setAttribute('data-col-name', 'Working By');
+                select.setAttribute('data-sheet-col-idx', 11);
+                select.onchange = updateSheet;
+
+                workingByOptions.forEach(optionText => {
+                  const option = document.createElement("option");
+                  option.value = optionText;
+                  option.textContent = optionText;
+                  if (optionText === colValue) {
+                    option.selected = true;
+                  }
+                  select.appendChild(option);
+                });
+                td.appendChild(select);
+              } else if (i === 8) {
+                const select = document.createElement("select");
+                select.className = "status-dropdown";
+                select.setAttribute('data-row-idx', index + 1);
+                select.setAttribute('data-col-name', 'Status');
+                select.setAttribute('data-sheet-col-idx', 12);
+                select.onchange = updateSheet;
+
+                statusOptions.forEach(optionText => {
+                  const option = document.createElement("option");
+                  option.value = optionText;
+                  option.textContent = optionText;
+                  if (optionText === colValue) {
+                    option.selected = true;
+                  }
+                  select.appendChild(option);
+                });
+                td.appendChild(select);
+              } else {
+                td.textContent = colValue !== "" ? colValue : " ";
+              }
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+        }).getVendorData();
+      }
+
+      function updateSheet(event) {
+        const selectElement = event.target;
+        const rowIndex = parseInt(selectElement.getAttribute('data-row-idx')) + 1;
+        const sheetColumnIndex = parseInt(selectElement.getAttribute('data-sheet-col-idx'));
+        const newValue = selectElement.value;
+
+        selectElement.style.backgroundColor = '#dff0d8';
+
+        google.script.run
+          .withSuccessHandler(function() {
+            console.log("Sheet updated successfully!");
+            selectElement.style.backgroundColor = 'green';
+          })
+          .withFailureHandler(function(error) {
+            console.error("Error updating sheet:", error);
+            alert("Error updating sheet: " + error.message);
+            selectElement.style.backgroundColor = '#f2dede';
+          })
+          .updateSheetCell(rowIndex, sheetColumnIndex, newValue);
+      }
+
+      loadData();
+      setInterval(loadData, 10000);
+    </script>
+  </body>
+</html>
